@@ -1,10 +1,11 @@
 import { useRouter } from 'next/router';
 import React, { useEffect } from 'react'
 import { createClient } from "@supabase/supabase-js";
+import ThemeToggle from '../components/ThemeToggle';
 
 const supabase = createClient(
-  process.env.NEXT_PUBLIC_clientID,
-  process.env.NEXT_PUBLIC_clientKEY
+  process.env.NEXT_PUBLIC_SUPABASE_URL,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 );
 
 
@@ -40,11 +41,18 @@ function SignIn() {
       });
   }
   return (
-    <div className='flex justify-center min-h-screen items-center'>
-      <form className='flex flex-col gap-4 backdrop-blur-lg backdrop-opacity-25 bg-gray-500 p-4' onSubmit={handelSubmit}>
-        <input type={`email`} name='email' id='email' required  placeholder='Email' className='px-2 bg-transparent border-b-2'/>
-        <input type={`password`} name='password' id='password' required  placeholder='Password' className='px-2 bg-transparent border-b-2'/>
-        <button className='dark:bg-slate-50 dark:text-slate-900 bg-slate-900 text-lime-50 rounded-2xl py-2 disabled:opacity-50' type='submit' >SignIn</button>
+    <div className='relative flex min-h-screen items-center justify-center bg-slate-50 px-4 text-slate-950 dark:bg-slate-950 dark:text-white'>
+      <div className="absolute right-4 top-4"><ThemeToggle compact /></div>
+      <form className='flex w-full max-w-sm flex-col gap-4 rounded-3xl border border-slate-200 bg-white p-6 text-slate-950 shadow-xl dark:border-white/10 dark:bg-slate-900 dark:text-white' onSubmit={handelSubmit}>
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">OurTV</p>
+          <h1 className="mt-1 text-2xl font-bold">Welcome back</h1>
+        </div>
+        <label className="text-sm font-semibold" htmlFor="email">Email</label>
+        <input type={`email`} name='email' id='email' required  placeholder='you@example.com' className='h-11 rounded-xl border border-slate-200 px-3 outline-none transition focus:border-sky-500 dark:border-white/10 dark:bg-slate-950'/>
+        <label className="text-sm font-semibold" htmlFor="password">Password</label>
+        <input type={`password`} name='password' id='password' required  placeholder='Password' className='h-11 rounded-xl border border-slate-200 px-3 outline-none transition focus:border-sky-500 dark:border-white/10 dark:bg-slate-950'/>
+        <button className='mt-2 h-11 rounded-xl bg-sky-500 font-bold text-white shadow-lg shadow-sky-500/20 transition hover:bg-sky-600' type='submit' >Sign in</button>
       </form>
     </div>
   )

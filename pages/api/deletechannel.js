@@ -1,31 +1,36 @@
-import { createClient } from '@supabase/supabase-js';
+import { createSupabaseServerClient, requireAuthenticatedUser } from '../../lib/supabaseServer';
 
 // Next.js API route support: https://nextjs.org/docs/api-routes/introduction
-const supabase = createClient(
-  process.env.clientID,
-  process.env.clientKEY
-);
+export default async (req, res) => {
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', ['POST']);
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
 
-export default (req, res) => {
-  if(req.method == 'POST'){
-    const {id } = JSON.parse(req.body);
-    try {
-            supabase
-                .from('channel')
-                .delete()
-                .eq('id', id)
-                .then((r)=>{
-                  if(r.error == null){
-                      return res.status(200).json(r);
-                  }else{
-                      return res.status(500).json({ err: r.error});
-                  }
-                }).catch(err=> console.log(err));
-      } catch (err) {
-        return res.status(500).json({ err: err });
-        
-      }
-  } 
-  console.log(JSON.parse(req.body));
+  const { user, error: authError } = await requireAuthenticatedUser(req);
+  if (!user) {
+    return res.status(401).json({ error: authError });
+  }
+
+  try {
+    const { id } = req.body;
+    if (!id) {
+      return res.status(400).json({ error: 'Channel id is required' });
+    }
+
+    const supabase = createSupabaseServerClient(req);
+    const { data, error } = await supabase
+      .from('channel')
+      .delete()
+      .eq('id', id)
+      .select();
+
+    if (error) {
+      return res.status(500).json({ error: error.message });
+    }
+    return res.status(200).json({ data });
+  } catch (error) {
+    return res.status(500).json({ error: error.message || 'Unable to delete channel' });
+  }
 }
 

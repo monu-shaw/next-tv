@@ -1,39 +1,36 @@
-import { createClient } from '@supabase/supabase-js';
+import { createSupabaseServerClient, requireAuthenticatedUser } from '../../lib/supabaseServer';
 
 // Next.js API route support: https://nextjs.org/docs/api-routes/introduction
-const supabase = createClient(
-  process.env.clientID,
-  process.env.clientKEY
-);
+export default async (req, res) => {
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', ['POST']);
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
 
-export default (req, res) => {
-  if(req.method == 'POST'){
-    const {name, imgUrl, low,mid,high,hd,language, category, id } = JSON.parse(req.body);
-    try {
-        if(name == ' '|| imgUrl ==' '|| low=='' || language ==''|| category==''){
-             return res.status(500).json({ err: "All feilds required" });
-        }else{
-            //const { data, error } = await 
-            supabase
-                .from('channel')
-                .update({ name, imgUrl, quality:{low,mid,high,hd}, language,category})
-                .eq('id', id)
-                .then((r)=>{
-                  if(r.error == null){
-                      return res.status(200).json({DATA: r, id:id});
-                  }else{
-                      return res.status(500).json({ err: r.error});
-                  }
-                })
-                
-                
-        }
-      } catch (err) {
-        console.log({ name, imgUrl, quality:{low,mid,high,hd}, language,category});
-        return res.status(500).json({ err: err });
-        
-      }
-  } 
-  
+  const { user, error: authError } = await requireAuthenticatedUser(req);
+  if (!user) {
+    return res.status(401).json({ error: authError });
+  }
+
+  try {
+    const { name, imgUrl, low, mid, high, hd, language, category, id } = req.body;
+    if (!id || !name?.trim() || !imgUrl?.trim() || !low?.trim() || !language?.trim() || !category?.trim()) {
+      return res.status(400).json({ error: 'All required fields must be provided' });
+    }
+
+    const supabase = createSupabaseServerClient(req);
+    const { data, error } = await supabase
+      .from('channel')
+      .update({ name: name.trim(), imgUrl: imgUrl.trim(), quality: { low, mid, high, hd }, language: language.trim(), category: category.trim() })
+      .eq('id', id)
+      .select();
+
+    if (error) {
+      return res.status(500).json({ error: error.message });
+    }
+    return res.status(200).json({ data, id });
+  } catch (error) {
+    return res.status(500).json({ error: error.message || 'Unable to update channel' });
+  }
 }
 

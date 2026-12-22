@@ -6,36 +6,50 @@ import '../styles/globals.css';
 function MyApp({ Component, pageProps }) {
   const [channel, setChannel] = useState([]);
   const [mes, setMes] = useState('Loading Channels');
+  const [themePreference, setThemePreference] = useState('system');
   const getChannel = (url) => {
     return fetch(url)
       .then((res) => res.json())
       .then((res) => res)
       .catch((err) => console.log(err));
   };
+  const refreshChannels = async () => {
+    const res = await getChannel('/api/getchannel');
+    if (res?.data == null) {
+      setMes('Some Error Occurs Try Again in 5 mins Later');
+      return [];
+    }
+    setChannel(res.data);
+    setMes('');
+    return res.data;
+  };
   useEffect(() => {
     if (channel.length == 0) {
-      getChannel('/api/getchannel').then((res) => {
-        
-        if(res.data==null){
-          setChannel([])
-          setMes('Some Error Occurs Try Again in 5 mins Later')
-        }else{
-          setChannel(res.data);
-          setMes('')
-        }
-      });
+      refreshChannels();
     }
   }, []);
 
-  const [theme, setTheme] = useState(false)
-  useEffect(()=>{
-    if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-      document.documentElement.classList.add('dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-    }
-    
-  },[theme])
+  useEffect(() => {
+    const saved = localStorage.getItem('theme');
+    setThemePreference(saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system');
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem('theme', themePreference);
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const applyTheme = () => {
+      const useDark = themePreference === 'dark' || (themePreference === 'system' && media.matches);
+      document.documentElement.classList.toggle('dark', useDark);
+      document.documentElement.style.colorScheme = useDark ? 'dark' : 'light';
+      const themeColor = document.querySelector('meta[name="theme-color"]');
+      if (themeColor) {
+        themeColor.setAttribute('content', useDark ? '#020617' : '#f8fafc');
+      }
+    };
+    applyTheme();
+    media.addEventListener('change', applyTheme);
+    return () => media.removeEventListener('change', applyTheme);
+  }, [themePreference]);
 
   return (
     <>
@@ -65,11 +79,19 @@ function MyApp({ Component, pageProps }) {
         />
         <link rel="apple-touch-icon" href="/apple-icon.png"></link>
         <meta name="theme-color" content="#317EFB" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('theme')||'system';var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light'}catch(e){}})();`,
+          }}
+        />
       </Head>
     <AppContext.Provider
       value={{
         state:  channel,
-        message: mes
+        message: mes,
+        refreshChannels,
+        themePreference,
+        setThemePreference
       }}
     > 
       <Component {...pageProps}/>

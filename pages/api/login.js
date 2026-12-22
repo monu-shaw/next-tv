@@ -2,8 +2,8 @@ import { createClient } from '@supabase/supabase-js';
 
 // Next.js API route support: https://nextjs.org/docs/api-routes/introduction
 const supabase = createClient(
-  process.env.clientID,
-  process.env.clientKEY
+  process.env.NEXT_PUBLIC_SUPABASE_URL,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 );
 
 export default (req, res) => {

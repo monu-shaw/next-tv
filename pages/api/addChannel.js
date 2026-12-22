@@ -1,42 +1,35 @@
-import { createClient } from '@supabase/supabase-js';
+import { createSupabaseServerClient, requireAuthenticatedUser } from '../../lib/supabaseServer';
 
 // Next.js API route support: https://nextjs.org/docs/api-routes/introduction
-const supabase = createClient(
-  process.env.clientID,
-  process.env.clientKEY
-);
-
 export default async (req, res) => {
-  if(req.method == 'POST'){
-    const {name, imgUrl, low,mid,high,hd,language, category } = JSON.parse(req.body);
-    try {
-        if(name == ' '|| imgUrl ==' '|| low=='' || language ==''|| category==''){
-             return res.status(500).json({ err: "All feilds required" });
-        }else{
-            const { data, error } = await supabase
-                .from('channel')
-                .insert([
-                  { name, imgUrl, quality:{low,mid,high,hd}, language,category},
-                ]);
-                if(error == null){
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', ['POST']);
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
 
-                    return res.status(200).json({ err: data});
-                }else{
-                    console.log({ name, imgUrl:'fr', quality:{low,mid,high,hd}, language,category});
-                    return res.status(500).json({ err: error});
-                }
-                
-        }
-      } catch (err) {
-        console.log({ name, imgUrl, quality:{low,mid,high,hd}, language,category});
-        return res.status(500).json({ err: err });
-        
-      }
-      /* return res.status(200).json({ name, imgUrl, quality:{low,mid,high,hd}, language,category});
-      
-      //console.log(req);
-      //return res.status(200).json(JSON.parse(req.body))*/
-  } 
-  
+  const { user, error: authError } = await requireAuthenticatedUser(req);
+  if (!user) {
+    return res.status(401).json({ error: authError });
+  }
+
+  try {
+    const { name, imgUrl, low, mid, high, hd, language, category } = req.body;
+    if (!name?.trim() || !imgUrl?.trim() || !low?.trim() || !language?.trim() || !category?.trim()) {
+      return res.status(400).json({ error: 'All required fields must be provided' });
+    }
+
+    const supabase = createSupabaseServerClient(req);
+    const { data, error } = await supabase
+      .from('channel')
+      .insert([{ name: name.trim(), imgUrl: imgUrl.trim(), quality: { low, mid, high, hd }, language: language.trim(), category: category.trim() }])
+      .select();
+
+    if (error) {
+      return res.status(500).json({ error: error.message });
+    }
+    return res.status(200).json({ data });
+  } catch (error) {
+    return res.status(500).json({ error: error.message || 'Unable to add channel' });
+  }
 }
 
